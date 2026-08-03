@@ -1,0 +1,18 @@
+{
+  "name": "SmartCart - Lista Inteligente",
+  "short_name": "SmartCart",
+  "description": "Lista de compras inteligente com comando de voz, categorização automática e controle de orçamento.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0b0b0e",
+  "theme_color": "#8b5cf6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCart - Lista de Compras Inteligente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons for premium modern iconography -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- PWA configuration -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#8b5cf6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="icon.jpg">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- HEADER & BUDGET DASHBOARD -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-group">
+                    <div class="logo-icon-wrapper">
+                        <i data-lucide="shopping-bag" class="logo-icon"></i>
+                    </div>
+                    <div>
+                        <h1>SmartCart</h1>
+                        <p class="tagline">Sua lista de compras inteligente</p>
+                    </div>
+                </div>
+                <button id="theme-toggle" class="btn-theme-toggle" title="Alternar tema">
+                    <i data-lucide="sun"></i>
+                </button>
+            </div>
+            
+            <!-- Dashboard de Orçamento (Glassmorphism Card) -->
+            <div class="budget-card">
+                <div class="budget-header">
+                    <span class="budget-title">
+                        <i data-lucide="wallet"></i> Orçamento Limite
+                    </span>
+                    <div class="budget-input-wrapper">
+                        <span class="currency-symbol">R$</span>
+                        <input type="number" id="budget-limit" placeholder="0,00" min="0" step="0.01">
+                    </div>
+                </div>
+                
+                <div class="budget-progress-container">
+                    <div class="budget-progress-bar">
+                        <div id="budget-progress-fill" class="progress-fill"></div>
+                    </div>
+                    <div class="budget-progress-stats">
+                        <span id="budget-percent">0%</span>
+                        <span id="budget-remaining">R$ 0,00 restantes</span>
+                    </div>
+                </div>
+
+                <div class="budget-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Carrinho (Comprado)</span>
+                        <span id="total-spent" class="summary-value positive">R$ 0,00</span>
+                    </div>
+                    <div class="summary-separator"></div>
+                    <div class="summary-item">
+                        <span class="summary-label">Projeção (Total)</span>
+                        <span id="total-projected" class="summary-value">R$ 0,00</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-content">
+            <!-- INPUT SECTION -->
+            <section class="input-section">
+                <!-- Smart / Voice Input Card -->
+                <div class="card smart-input-card">
+                    <div class="card-header">
+                        <h2>
+                            <i data-lucide="sparkles" class="text-cyan"></i> Adicionar Itens
+                        </h2>
+                        <span class="badge badge-cyan">Entrada Inteligente</span>
+                    </div>
+                    
+                    <div class="smart-input-container">
+                        <textarea id="smart-input" placeholder="Ex: '3 maçãs, 1 litro de leite, sabão em pó' ou clique no microfone para ditar..." rows="2"></textarea>
+                        
+                        <div class="smart-input-actions">
+                            <button id="voice-btn" class="btn btn-voice" title="Ditar itens">
+                                <i data-lucide="mic"></i>
+                                <span class="pulse-ring"></span>
+                            </button>
+                            <button id="add-smart-btn" class="btn btn-primary">
+                                <i data-lucide="plus"></i> Processar & Adicionar
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="voice-status-bar" id="voice-status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Ouvindo... Fale sua lista naturalmente</span>
+                    </div>
+                </div>
+
+                <!-- Aisle Configuration / Path Optimizer Card -->
+                <div class="card path-card">
+                    <div class="card-header">
+                        <h2>
+                            <i data-lucide="map" class="text-purple"></i> Rota do Mercado
+                        </h2>
+                        <span class="badge badge-purple" id="aisles-count">0 Seções</span>
+                    </div>
+                    <p class="card-description">Ordene as seções para otimizar seu caminho nas compras físicas.</p>
+                    
+                    <div class="aisle-list" id="aisle-list">
+                        <!-- Sorted aisles will be rendered here dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- SHOPPING LIST SECTION -->
+            <section class="list-section">
+                <div class="list-controls-card">
+                    <div class="list-stats">
+                        <span id="items-count">0 itens na lista</span>
+                        <span class="bullet">•</span>
+                        <span id="checked-count">0 comprados</span>
+                    </div>
+                    <button id="clear-list-btn" class="btn btn-danger btn-sm">
+                        <i data-lucide="trash-2"></i> Limpar Lista
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="empty-state">
+                    <div class="empty-icon-wrapper">
+                        <i data-lucide="shopping-cart"></i>
+                    </div>
+                    <h3>Sua lista está vazia</h3>
+                    <p>Escreva acima ou dite os itens para começar suas compras inteligentes.</p>
+                </div>
+
+                <!-- Categories & Items Container -->
+                <div id="list-categories-container" class="categories-container">
+                    <!-- Categories will be generated here dynamically -->
+                </div>
+            </section>
+        </main>
+        
+        <footer class="app-footer">
+            <p>SmartCart &copy; 2026 - Desenvolvido com Antigravity</p>
+        </footer>
+    </div>
+
+    <!-- Script Entrypoint -->
+    <script src="app.js"></script>
+    <script>
+        // Initialize Lucide icons on page load
+        lucide.createIcons();
+    </script>
+</body>
+</html>
