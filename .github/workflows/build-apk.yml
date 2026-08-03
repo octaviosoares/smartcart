@@ -6,6 +6,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      BUBBLEWRAP_KEYSTORE_PASSWORD: mypassword
+      BUBBLEWRAP_KEY_PASSWORD: mypassword
 
     steps:
     - name: Checkout Code
@@ -29,6 +32,7 @@ jobs:
       run: |
         mkdir -p ~/.bubblewrap
         echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+        cat ~/.bubblewrap/config.json
 
     - name: Generate Temporary Signing Keystore
       run: |
@@ -76,10 +80,8 @@ jobs:
         yes "" | bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest.json
 
     - name: Build signed APK and AAB
-      env:
-        BUBBLEWRAP_KEYSTORE_PASSWORD: mypassword
-        BUBBLEWRAP_KEY_PASSWORD: mypassword
       run: |
+        # Entra na pasta do projeto Android gerada pelo init
         cd $(ls -d */ | grep -E 'com|Smart' | head -n 1)
         bubblewrap build
 
