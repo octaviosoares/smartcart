@@ -83,7 +83,7 @@ jobs:
           sleep 1; echo "/$REPO_NAME/"
           sleep 1; echo ""
           sleep 1; echo ""
-          sleep 1; echo ""
+          sleep 1; echo "com.smartcart.app"
           sleep 1; echo "n"
           sleep 1; echo "n"
           sleep 1; echo ""
