@@ -77,8 +77,13 @@ jobs:
         python3 -m http.server 8080 --bind 127.0.0.1 &
         sleep 2
         
-        # Executa o init de forma 100% silenciosa usando a configuração completa e o manifest local
-        bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest.json
+        # Resolve os metadados do repositório
+        REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
+        OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
+        
+        # Envia as respostas necessárias para o wizard interativo:
+        # 1. Domínio de Produção, 2. Caminho da URL, 3/4/5. Confirmações padrão (Enter), 6. Horizon OS (Não), 7. Geolocalização (Não)
+        printf "$OWNER_NAME.github.io\n/$REPO_NAME/\n\n\n\nn\nn\n\n\n" | bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest.json
 
     - name: Build signed APK and AAB
       run: |
