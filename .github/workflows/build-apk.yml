@@ -53,7 +53,7 @@ jobs:
           "maskableIconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
           "splashFadeOutDuration": 300,
           "signingKey": {
-            "path": "../my-release-key.keystore",
+            "path": "$GITHUB_WORKSPACE/my-release-key.keystore",
             "alias": "my-key-alias"
           },
           "appVersionName": "1.0.0",
@@ -68,7 +68,8 @@ jobs:
 
     - name: Initialize Bubblewrap Project
       run: |
-        yes "" | bubblewrap init --meta=twa-manifest.json
+        # Roda o init passando o manifesto local e o arquivo de metadados de forma não interativa
+        yes "" | bubblewrap init --manifest=manifest.json --meta=twa-manifest.json
 
     - name: Build signed APK and AAB
       env:
