@@ -6,9 +6,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      BUBBLEWRAP_KEYSTORE_PASSWORD: mypassword
-      BUBBLEWRAP_KEY_PASSWORD: mypassword
 
     steps:
     - name: Checkout Code
@@ -43,6 +40,7 @@ jobs:
         REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
         OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
         
+        # 1. Cria a configuração completa que o Bubblewrap usará
         cat <<EOF > twa-manifest.json
         {
           "packageId": "com.smartcart.app",
@@ -69,7 +67,6 @@ jobs:
           "alphaDependencies": {}
         }
         EOF
-        cat twa-manifest.json
 
     - name: Initialize Bubblewrap Project
       run: |
@@ -77,15 +74,26 @@ jobs:
         python3 -m http.server 8080 --bind 127.0.0.1 &
         sleep 2
         
-        # Resolve os metadados do repositório
         REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
         OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
         
-        # Envia as respostas necessárias para o wizard interativo:
-        # 1. Domínio de Produção, 2. Caminho da URL, 3/4/5. Confirmações padrão (Enter), 6. Horizon OS (Não), 7. Geolocalização (Não)
-        printf "$OWNER_NAME.github.io\n/$REPO_NAME/\n\n\n\nn\nn\n\n\n" | bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest.json
+        # Em vez do printf que envia tudo de uma vez e gera eco, enviamos os dados linha por linha com pequenos atrasos (sleep) para garantir a ordem no console interativo.
+        (
+          sleep 1; echo "$OWNER_NAME.github.io"
+          sleep 1; echo "/$REPO_NAME/"
+          sleep 1; echo ""
+          sleep 1; echo ""
+          sleep 1; echo ""
+          sleep 1; echo "n"
+          sleep 1; echo "n"
+          sleep 1; echo ""
+          sleep 1; echo ""
+        ) | bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest.json
 
     - name: Build signed APK and AAB
+      env:
+        BUBLEWRAP_KEYSTORE_PASSWORD: mypassword
+        BUBBLEWRAP_KEY_PASSWORD: mypassword
       run: |
         # Localiza a pasta do projeto Android gerada pelo init
         cd $(ls -d */ | grep -E 'com|Smart' | head -n 1)
