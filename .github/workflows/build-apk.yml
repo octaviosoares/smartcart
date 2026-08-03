@@ -34,86 +34,21 @@ jobs:
         echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
         cat ~/.bubblewrap/config.json
 
-    - name: Generate Temporary Signing Keystore
-      run: |
-        keytool -genkey -v -keystore my-release-key.keystore -alias my-key-alias -keyalg RSA -keysize 2048 -validity 10000 -storepass mypassword -keypass mypassword -dname "CN=SmartCart, OU=App, O=SmartCart, L=SmartCart, S=SmartCart, C=BR"
-
-    - name: Prepare twa-manifest.json on-the-fly
-      run: |
-        # Extrai o nome do repositório e o dono para configurar o host dinamicamente
-        REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
-        OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
-        
-        # 1. Cria a configuração de inicialização (sem o bloco de assinatura para evitar prompts de senha no init)
-        cat <<EOF > twa-manifest-init.json
-        {
-          "packageId": "com.smartcart.app",
-          "host": "$OWNER_NAME.github.io",
-          "name": "SmartCart",
-          "launcherName": "SmartCart",
-          "themeColor": "#8b5cf6",
-          "navigationColor": "#0b0b0e",
-          "backgroundColor": "#0b0b0e",
-          "startUrl": "/$REPO_NAME/index.html",
-          "iconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
-          "maskableIconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
-          "splashFadeOutDuration": 300,
-          "appVersionName": "1.0.0",
-          "appVersionCode": 1,
-          "display": "standalone",
-          "orientation": "portrait",
-          "fingerprints": [],
-          "features": {},
-          "alphaDependencies": {}
-        }
-        EOF
-        
-        # 2. Cria a configuração completa (com a chave de assinatura para o build assinado)
-        cat <<EOF > twa-manifest-complete.json
-        {
-          "packageId": "com.smartcart.app",
-          "host": "$OWNER_NAME.github.io",
-          "name": "SmartCart",
-          "launcherName": "SmartCart",
-          "themeColor": "#8b5cf6",
-          "navigationColor": "#0b0b0e",
-          "backgroundColor": "#0b0b0e",
-          "startUrl": "/$REPO_NAME/index.html",
-          "iconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
-          "maskableIconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
-          "splashFadeOutDuration": 300,
-          "signingKey": {
-            "path": "$GITHUB_WORKSPACE/my-release-key.keystore",
-            "alias": "my-key-alias"
-          },
-          "appVersionName": "1.0.0",
-          "appVersionCode": 1,
-          "display": "standalone",
-          "orientation": "portrait",
-          "fingerprints": [],
-          "features": {},
-          "alphaDependencies": {}
-        }
-        EOF
-
-    - name: Initialize Bubblewrap Project
+    - name: Initialize Bubblewrap Project (Automated)
       run: |
         # Serve os arquivos locais no runner para que o Bubblewrap possa ler o manifest e imagens via HTTP local
         python3 -m http.server 8080 --bind 127.0.0.1 &
         sleep 2
         
-        # Executa o init de forma não interativa e com fluxo de entrada finito para responder "Não" às perguntas da CLI
-        printf "n\nn\nn\n" | bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest-init.json
+        # Roda o script NodeJS interativo para responder aos prompts e criar a chave
+        REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
+        OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
+        node .github/workflows/build-helper.js "$OWNER_NAME" "$REPO_NAME"
 
     - name: Build signed APK and AAB
       run: |
         # Localiza a pasta do projeto Android gerada pelo init
         PROJECT_DIR=$(ls -d */ | grep -E 'com|Smart' | head -n 1)
-        
-        # Sobrescreve a configuração do projeto com o manifesto completo (contendo as configurações de assinatura)
-        cp twa-manifest-complete.json "$PROJECT_DIR/twa-manifest.json"
-        
-        # Entra na pasta do projeto e executa a compilação
         cd "$PROJECT_DIR"
         bubblewrap build
 
