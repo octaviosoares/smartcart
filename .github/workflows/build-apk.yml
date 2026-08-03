@@ -69,11 +69,11 @@ jobs:
     - name: Initialize Bubblewrap Project
       run: |
         # Serve os arquivos locais no runner para que o Bubblewrap possa ler o manifest e imagens via HTTP local
-        python3 -m http.server 8080 &
+        python3 -m http.server 8080 --bind 127.0.0.1 &
         sleep 2
         
         # Executa o init de forma não interativa apontando para o servidor local
-        yes "" | bubblewrap init --manifest="http://localhost:8080/manifest.json" --meta=twa-manifest.json
+        yes "" | bubblewrap init --manifest="http://127.0.0.1:8080/manifest.json" --meta=twa-manifest.json
 
     - name: Build signed APK and AAB
       env:
