@@ -40,10 +40,10 @@ jobs:
         python3 -m http.server 8080 --bind 127.0.0.1 &
         sleep 2
         
-        # Roda o script NodeJS interativo para responder aos prompts e criar a chave
+        # Roda o script NodeJS interativo localizando-o dinamicamente no repositório
         REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
         OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
-        node .github/workflows/build-helper.js "$OWNER_NAME" "$REPO_NAME"
+        node $(find . -name "build-helper.js" | head -n 1) "$OWNER_NAME" "$REPO_NAME"
 
     - name: Build signed APK and AAB
       run: |
