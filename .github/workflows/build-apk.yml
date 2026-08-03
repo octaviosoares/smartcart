@@ -68,14 +68,12 @@ jobs:
 
     - name: Initialize Bubblewrap Project
       run: |
-        # Constrói a URL pública do manifest.json hospedado no GitHub Pages
-        REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
-        OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
-        MANIFEST_URL="https://$OWNER_NAME.github.io/$REPO_NAME/manifest.json"
-        echo "Iniciando com o Manifesto: $MANIFEST_URL"
+        # Serve os arquivos locais no runner para que o Bubblewrap possa ler o manifest e imagens via HTTP local
+        python3 -m http.server 8080 &
+        sleep 2
         
-        # Roda o init de forma não interativa passando a URL pública do manifest.json
-        yes "" | bubblewrap init --manifest="$MANIFEST_URL" --meta=twa-manifest.json
+        # Executa o init de forma não interativa apontando para o servidor local
+        yes "" | bubblewrap init --manifest="http://localhost:8080/manifest.json" --meta=twa-manifest.json
 
     - name: Build signed APK and AAB
       env:
