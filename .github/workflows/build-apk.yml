@@ -1,0 +1,87 @@
+name: Build Android APK (Bubblewrap)
+
+on:
+  workflow_dispatch: # Permite rodar o workflow apenas manualmente pelo painel do GitHub
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+
+    - name: Install Bubblewrap CLI
+      run: npm install -g @bubblewrap/cli
+
+    - name: Configure Bubblewrap Paths
+      run: |
+        mkdir -p ~/.bubblewrap
+        echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+
+    - name: Generate Temporary Signing Keystore
+      run: |
+        keytool -genkey -v -keystore my-release-key.keystore -alias my-key-alias -keyalg RSA -keysize 2048 -validity 10000 -storepass mypassword -keypass mypassword -dname "CN=SmartCart, OU=App, O=SmartCart, L=SmartCart, S=SmartCart, C=BR"
+
+    - name: Prepare twa-manifest.json on-the-fly
+      run: |
+        REPO_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f2)
+        OWNER_NAME=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
+        
+        cat <<EOF > twa-manifest.json
+        {
+          "packageId": "com.smartcart.app",
+          "host": "$OWNER_NAME.github.io",
+          "name": "SmartCart",
+          "launcherName": "SmartCart",
+          "themeColor": "#8b5cf6",
+          "navigationColor": "#0b0b0e",
+          "backgroundColor": "#0b0b0e",
+          "startUrl": "/$REPO_NAME/index.html",
+          "iconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
+          "maskableIconUrl": "https://$OWNER_NAME.github.io/$REPO_NAME/icon.jpg",
+          "splashFadeOutDuration": 300,
+          "signingKey": {
+            "path": "../my-release-key.keystore",
+            "alias": "my-key-alias"
+          },
+          "appVersionName": "1.0.0",
+          "appVersionCode": 1,
+          "display": "standalone",
+          "orientation": "portrait",
+          "fingerprints": [],
+          "features": {},
+          "alphaDependencies": {}
+        }
+        EOF
+
+    - name: Initialize Bubblewrap Project
+      run: |
+        yes "" | bubblewrap init --meta=twa-manifest.json
+
+    - name: Build signed APK and AAB
+      env:
+        BUBBLEWRAP_KEYSTORE_PASSWORD: mypassword
+        BUBBLEWRAP_KEY_PASSWORD: mypassword
+      run: |
+        cd $(ls -d */ | grep -E 'com|Smart' | head -n 1)
+        bubblewrap build
+
+    - name: Upload APK and AAB artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: smartcart-android-app
+        path: |
+          **/*.apk
+          **/*.aab
